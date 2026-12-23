@@ -84,6 +84,10 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .field::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc)}
 .field .val{white-space:nowrap}
 .field .unit{font:600 11px "Barlow SC",sans-serif;color:var(--dim);margin-left:3px;letter-spacing:.04em}
+#incl{display:flex;align-items:stretch;gap:8px;padding:6px 8px}
+#inclCv{flex:1;min-width:0;height:108px;display:block}
+.inclSide{display:flex;flex-direction:column;gap:6px;justify-content:center}
+.inclSide .btn{padding:6px 10px;min-height:40px;font-size:13px}
 #tabs{display:grid;grid-template-columns:repeat(5,1fr);height:58px;padding:0 2px}
 #tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--dim);font:600 11px "Barlow SC",sans-serif;letter-spacing:.06em;text-transform:uppercase}
 #tabs button.on{color:var(--acc)}
@@ -149,10 +153,11 @@ input.in:focus{border-color:var(--acc)}
 @media (orientation:landscape) and (min-width:640px){
   #sheet{right:auto;width:400px;bottom:8px;top:calc(var(--st) + 8px);max-height:none;z-index:25}
   #bottom{left:auto;right:calc(var(--sr) + 58px);width:min(54vw,500px)}
-  #rail{gap:6px}
-  .rb{width:44px;height:44px}
+  #rail{gap:5px}
+  .rb{width:42px;height:42px}
+  #inclCv{height:98px}
   #tabs{height:50px}
   #top{max-width:380px}
   #scale{bottom:10px}
-  #attrib{bottom:calc(var(--bottom-h,150px) + 4px)}
+  #attrib{right:auto;left:calc(var(--sl) + 132px);bottom:10px}
 }

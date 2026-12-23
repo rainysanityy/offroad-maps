@@ -17,6 +17,8 @@ Ohne Konto, ohne Werbung, ohne Google-Dienste; geeignet für GrapheneOS.
 - Koordinaten in MGRS/UTMREF, UTM, Dezimalgrad oder Grad/Minuten/Sekunden; Suche nimmt alle vier Formate an.
 - Fadenkreuz mit Koordinaten der Kartenmitte, Entfernung und Richtung vom Standort.
 - Messen von Strecke und Peilung (Grad und NATO-Strich), Peilung zu einem Ziel mit Richtungspfeil.
+- Neigungsanzeige für die Fahrt: Schräglage und Steigung als Instrument mit Höchstwerten, Warnfarben ab 20° und 30°
+  und Ansage ab 30°. Vor der Fahrt auf ebenem Grund nullen; Gerät fest in der Halterung.
 - Datenfelder frei belegbar: Tempo, Kurs, Höhe, GPS-Genauigkeit, Neigung, Schräglage, Strecke, Fahrzeit, Aufstieg,
   Reststrecke, Sonnenuntergang, Luftdruck.
 

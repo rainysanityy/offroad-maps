@@ -7,7 +7,7 @@
   const key = n => 'offroad-dev-' + n;
   window.OffroadNative = {
     gps: () => M.gps ? JSON.stringify(M.gps) : '',
-    sensors: () => JSON.stringify({compass: M.gps ? M.gps.heading : null, decl: 3.1, gx: 0.6, gy: 9.5, gz: 2.1, hpa: 951.2}),
+    sensors: () => JSON.stringify({compass: M.gps ? M.gps.heading : null, decl: 3.1, gx: +(q.get('gx') || 0.6), gy: 9.5, gz: +(q.get('gz') || 2.1), hpa: 951.2}),
     recStart(){ M.recording = true; }, recStop(){ M.recording = false; M.rec = []; }, recActive: () => M.recording,
     recPoints: from => JSON.stringify(M.rec.slice(from)),
     navStart(){}, navUpdate(){}, navStop(){}, speak(t){ console.log('Ansage:', t); }, stopSpeaking(){},

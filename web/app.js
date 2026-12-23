@@ -63,7 +63,7 @@
   const str = (v, max) => typeof v === 'string' ? v.slice(0, max) : '';
 
   const DEFAULTS = {theme: 'night', red: false, base: 'vec', contours: true, hillshade: true, grid: false, rings: false, trackglow: true,
-    fmt: 'mgrs', voice: true, dash: ['speed', 'head', 'ele', 'acc'], incP: 0, incR: 0, lat: 51.1, lon: 10.2, zoom: 5.2, mode: 'offroad'};
+    fmt: 'mgrs', voice: true, incl: false, dash: ['speed', 'head', 'ele', 'acc'], incP: 0, incR: 0, lat: 51.1, lon: 10.2, zoom: 5.2, mode: 'offroad'};
   const ENUMS = {theme: ['night', 'day'], base: ['vec', 'otm', 'sat'], fmt: ['mgrs', 'utm', 'dd', 'dms'], mode: ['offroad', 'scenic', 'fast', 'foot', 'line']};
   /** Gespeicherte Einstellungen werden wie fremde Daten geprüft: nur bekannte Schlüssel, passender Typ, bekannte Werte. */
   function readSettings(){
@@ -82,7 +82,7 @@
   function saveSettings(){ clearTimeout(saveTimer); saveTimer = setTimeout(() => save('settings', CFG), 400); }
 
   /* ---------- Zustand ---------- */
-  const S = {pos: null, heading: null, compass: null, ele: null, eleAt: null, pitch: null, roll: null, hpa: null, rawP: 0, rawR: 0,
+  const S = {maxP: 0, maxR: 0, tiltSaid: 0, pos: null, heading: null, compass: null, ele: null, eleAt: null, pitch: null, roll: null, hpa: null, rawP: 0, rawR: 0,
     follow: 0, measure: null, bearing: null, poi: [], poiCats: new Set(['camp', 'caravan', 'hut']), poiBusy: false,
     route: {pts: [], result: null, busy: false, error: '', loop: 30, variant: 0}, nav: null, rec: null, wpts: [], tours: [], tourPts: new Map(), dl: null};
 
@@ -321,13 +321,65 @@
       const upright = Math.abs(s.gy) > Math.abs(s.gz);   // in der Halterung stehend oder flach liegend
       S.rawR = Geo.deg(Math.atan2(s.gx, Math.hypot(s.gy, s.gz)));
       S.rawP = Geo.deg(upright ? Math.atan2(s.gz, s.gy) : Math.atan2(s.gy, s.gz));
-      S.roll = S.rawR - CFG.incR; S.pitch = S.rawP - CFG.incP;
+      // geglättet, damit Stöße und Vibration die Anzeige nicht springen lassen
+      const k = S.roll == null ? 1 : 0.3, r = S.rawR - CFG.incR, p = S.rawP - CFG.incP;
+      S.roll = S.roll == null ? r : S.roll + (r - S.roll) * k; S.pitch = S.pitch == null ? p : S.pitch + (p - S.pitch) * k;
+      S.maxR = Math.max(S.maxR, Math.abs(S.roll)); S.maxP = Math.max(S.maxP, Math.abs(S.pitch));
     }
+    if(CFG.incl) drawIncl();
     const before = S.heading;
     updateHeading();
     if(before == null || S.heading == null || Math.abs(((S.heading - before + 540) % 360) - 180) > 2){ updateMe(); updateBearingChip(); }
     updateDash();
   }
+  /* ---------- Neigungsanzeige für die Fahrt: Schräglage (von hinten) und Steigung (von der Seite) ---------- */
+  const TILT_WARN = 20, TILT_DANGER = 30;
+  function drawIncl(){
+    const cv = $('inclCv'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if(!w) return;
+    if(cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)){ cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d'), css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
+    const col = a => Math.abs(a) >= TILT_DANGER ? v('--bad') : Math.abs(a) >= TILT_WARN ? v('--acc') : v('--ok');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.lineCap = g.lineJoin = 'round';
+    const half = w / 2, R = Math.min(h * 0.37, half * 0.3), cy = R + 9;
+    const gauge = (cx, angle, max, label, side) => {
+      const a = angle == null ? 0 : Math.max(-60, Math.min(60, angle)), c = angle == null ? v('--dim') : col(a);
+      // Skala: Teilstriche alle 10°, Warnbereiche farbig
+      for(const [from, to, color] of [[-60, 60, v('--line')], [TILT_WARN, TILT_DANGER, v('--acc')], [-TILT_DANGER, -TILT_WARN, v('--acc')], [TILT_DANGER, 60, v('--bad')], [-60, -TILT_DANGER, v('--bad')]]){
+        g.beginPath(); g.arc(cx, cy, R, rad(from - 90), rad(to - 90)); g.strokeStyle = color; g.lineWidth = 4; g.stroke();
+      }
+      g.strokeStyle = v('--dim'); g.lineWidth = 1.5;
+      for(let t = -60; t <= 60; t += 10){ const s = Math.sin(rad(t)), k = -Math.cos(rad(t)), l = t % 30 === 0 ? 9 : 5; g.beginPath(); g.moveTo(cx + s * (R - 3), cy + k * (R - 3)); g.lineTo(cx + s * (R - 3 - l), cy + k * (R - 3 - l)); g.stroke(); }
+      // Zeiger am Rand
+      g.beginPath(); g.arc(cx + Math.sin(rad(a)) * R, cy - Math.cos(rad(a)) * R, 5.5, 0, 7); g.fillStyle = c; g.fill(); g.strokeStyle = v('--solid'); g.lineWidth = 2; g.stroke();
+      // Fahrzeug, um den Winkel gedreht, auf seiner Fahrbahn
+      g.save(); g.translate(cx, cy); g.rotate(rad(a));
+      const u = R / 44;
+      g.strokeStyle = v('--dim'); g.lineWidth = 2; g.beginPath(); g.moveTo(-R * 0.72, 13 * u); g.lineTo(R * 0.72, 13 * u); g.stroke();
+      g.fillStyle = c; g.beginPath();
+      if(side){ g.moveTo(-27 * u, 5 * u); g.lineTo(-27 * u, -6 * u); g.lineTo(-11 * u, -8 * u); g.lineTo(-5 * u, -19 * u); g.lineTo(13 * u, -19 * u); g.lineTo(18 * u, -8 * u); g.lineTo(27 * u, -6 * u); g.lineTo(27 * u, 5 * u); g.closePath(); g.fill();
+        g.fillStyle = v('--text'); for(const x of [-15, 15]){ g.beginPath(); g.arc(x * u, 7 * u, 6.5 * u, 0, 7); g.fill(); } }
+      else{ g.roundRect(-19 * u, -12 * u, 38 * u, 17 * u, 3 * u); g.roundRect(-14 * u, -23 * u, 28 * u, 13 * u, 4 * u); g.fill();
+        g.fillStyle = v('--text'); g.beginPath(); g.roundRect(-23 * u, 0, 8 * u, 13 * u, 2 * u); g.roundRect(15 * u, 0, 8 * u, 13 * u, 2 * u); g.fill(); }
+      g.restore();
+      // Zahl und Höchstwert
+      g.textAlign = 'left'; g.fillStyle = c; g.font = `700 ${Math.round(R * 0.8)}px "Barlow SC", sans-serif`;
+      g.fillText(angle == null ? '–' : Math.round(Math.abs(angle)) + '°', cx + R + 10, cy + R * 0.2);
+      g.fillStyle = v('--dim'); g.font = '600 11px "Barlow SC", sans-serif';
+      g.fillText(`MAX ${Math.round(max)}°`, cx + R + 11, cy + R * 0.2 + 16);
+      g.textAlign = 'center'; g.fillText(label, cx, h - 4);
+    };
+    gauge(half * 0.36, S.roll, S.maxR, 'SCHRÄGLAGE', false);
+    gauge(half * 1.36, S.pitch, S.maxP, 'STEIGUNG', true);
+    // Warnung per Ansage, höchstens alle 20 Sekunden
+    const worst = Math.max(Math.abs(S.roll || 0), Math.abs(S.pitch || 0));
+    if(worst >= TILT_DANGER && Date.now() - S.tiltSaid > 20000){ S.tiltSaid = Date.now(); say(`Achtung, ${Math.abs(S.roll || 0) >= TILT_DANGER ? 'Schräglage' : 'Steigung'} ${Math.round(worst)} Grad`); }
+  }
+  function showIncl(){
+    $('incl').hidden = !CFG.incl; $('bIncl').classList.toggle('on', CFG.incl);
+    if(CFG.incl) requestAnimationFrame(drawIncl);
+  }
+  function zeroIncl(){ CFG.incP = S.rawP; CFG.incR = S.rawR; S.roll = S.pitch = null; S.maxP = S.maxR = 0; saveSettings(); toast('Neigungsanzeige genullt'); }
   function updateHeading(){
     const p = S.pos;
     S.heading = p && p.speed != null && p.speed > 1.4 && p.heading != null ? p.heading : S.compass != null ? S.compass : p && p.heading != null ? p.heading : null;
@@ -1037,7 +1089,8 @@
     body.append(h3('Koordinaten'), seg([['mgrs', 'MGRS'], ['utm', 'UTM'], ['dd', 'Dezimal'], ['dms', 'GMS']], CFG.fmt, v => { CFG.fmt = v; saveSettings(); updateCoords(); }),
       h3('Fahrt'), el('div', {class: 'rows'},
         toggleRow('Sprachansagen', 'über die Sprachausgabe des Geräts, ohne Netz', CFG.voice, v => { CFG.voice = v; saveSettings(); }),
-        el('button', {class: 'rowi', onclick: () => { CFG.incP = S.rawP; CFG.incR = S.rawR; saveSettings(); toast('Neigungsmesser genullt'); }},
+        toggleRow('Neigungsanzeige', 'Schräglage und Steigung groß über den Datenfeldern', CFG.incl, v => { CFG.incl = v; saveSettings(); showIncl(); }),
+        el('button', {class: 'rowi', onclick: zeroIncl},
           el('span', {class: 'grow'}, el('div', {class: 't', text: 'Neigungsmesser nullen'}), el('div', {class: 's', text: 'Fahrzeug steht eben, Gerät sitzt in der Halterung'})))),
       h3('Offline-Karten'));
     if(S.dl) body.append(el('div', {class: 'bar'}, el('i', {id: 'dlBar', style: {width: (S.dl.done / S.dl.total * 100) + '%'}})), el('p', {class: 'note', id: 'dlText', text: `${S.dl.done} von ${S.dl.total} Kacheln`}), btn('Abbrechen', () => { S.dl.stop = true; }));
@@ -1091,6 +1144,9 @@
       map.easeTo({center: [S.pos.lon, S.pos.lat], zoom: Math.max(map.getZoom(), 14), bearing: S.follow === 2 && S.heading != null ? S.heading : 0, duration: 500});
     });
     $('bMeasure').addEventListener('click', () => S.measure ? endMeasure() : startMeasure());
+    $('bIncl').addEventListener('click', () => { CFG.incl = !CFG.incl; saveSettings(); showIncl(); });
+    $('inclZero').addEventListener('click', zeroIncl);
+    $('inclReset').addEventListener('click', () => { S.maxP = S.maxR = 0; });
     $('mUndo').addEventListener('click', () => { if(S.measure){ S.measure.pop(); drawMeasure(); } });
     $('mDone').addEventListener('click', endMeasure);
     $('bWpt').addEventListener('click', () => { const c = mapCenter(); wptSheet({lat: c.lat, lon: c.lon}); });
@@ -1115,7 +1171,7 @@
     $('redlight').hidden = !CFG.red;
     nat('barStyle', CFG.theme !== 'day');
     S.wpts = readWpts(); S.tours = readTours();
-    bind(); updateDash();
+    bind(); updateDash(); showIncl();
     await initMap();
     if(nat('recActive') === true){ S.rec = {pts: [], dist: 0, asc: 0, ref: null}; showRec(); syncRec(); }
     setInterval(tickGps, 500); setInterval(tickSensors, 200); setInterval(syncRec, 2000);
