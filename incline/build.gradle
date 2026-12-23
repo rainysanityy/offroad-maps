@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+def run = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+
+android {
+    namespace 'io.github.rainysanityy.neigung'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'io.github.rainysanityy.neigung'
+        minSdk 26
+        targetSdk 34
+        versionCode run
+        versionName "1.${run}"
+    }
+
+    // Feste Signatur, sobald der Build einen Schlüssel bekommt (Secrets im Repo); sonst Debug-Build
+    def keystore = System.getenv('OFFROAD_KEYSTORE')
+    signingConfigs {
+        release {
+            if (keystore) {
+                storeFile file(keystore)
+                storePassword System.getenv('OFFROAD_KEYSTORE_PASSWORD')
+                keyAlias 'offroadmaps'
+                keyPassword System.getenv('OFFROAD_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Ohne eigenen Schlüssel mit dem Debug-Schlüssel signiert, aber trotzdem nicht debugfähig
+            signingConfig keystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+        warningsAsErrors false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+}

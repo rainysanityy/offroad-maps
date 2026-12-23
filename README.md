@@ -36,6 +36,12 @@ Ohne Konto, ohne Werbung, ohne Google-Dienste; geeignet für GrapheneOS.
 > Freies Campen und das Befahren von Wald- und Feldwegen sind in Deutschland und vielen Nachbarländern nur mit
 > Erlaubnis zulässig. Die App zeigt, was in OpenStreetMap steht; Beschilderung und Sperrungen vor Ort gehen vor.
 
+## Zweite App: Neigung
+
+`neigung.apk` ist die Neigungsanzeige als eigene, kleine App: Schräglage und Steigung bildschirmfüllend, mit
+Höchstwerten, Warnfarben ab 20° und 30°, Warnton ab 30°, „Nullen“ und der Option, das Display dauerhaft anzulassen.
+Sie hat **keine einzige Berechtigung** (kein Internet, kein Standort) und liest nur den Lagesensor. Quelltext in `incline/`.
+
 ## Ohne Netz
 
 Karten (soweit gespeichert), Standort, Kompass, Gitter, Messen, Peilung, Aufzeichnung, Touren folgen und Luftlinien-
@@ -71,6 +77,7 @@ base64 -w0 offroad.p12     # → Secret OFFROAD_KEYSTORE_B64
 
 - `web/` – die Oberfläche (HTML, CSS, JavaScript, MapLibre GL JS). Wird unverändert in die App gepackt.
 - `app/` – Android-Hülle in Java ohne weitere Bibliotheken: Standort, Sensoren, Kachelspeicher, Aufzeichnung, Dateien.
+- `incline/` – die eigenständige App „Neigung“ (reines Java, eine gezeichnete Ansicht, keine Berechtigungen).
 - `dev/` – Entwicklungsserver und Ersatz für die Android-Brücke, um die Oberfläche im Browser auszuprobieren:
   `python3 dev/server.py <vektorkacheln.mbtiles> <schriften.zip>` (OpenMapTiles-Schema; das Gelände dort ist erfunden).
 

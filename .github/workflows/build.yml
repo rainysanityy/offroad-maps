@@ -42,11 +42,13 @@ jobs:
             printf '%s' "$OFFROAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/offroad.p12"
             OFFROAD_KEYSTORE="$RUNNER_TEMP/offroad.p12" ./gradlew assembleRelease --no-daemon
             cp app/build/outputs/apk/release/app-release.apk offroad-maps.apk
+            cp incline/build/outputs/apk/release/incline-release.apk neigung.apk
             rm -f "$RUNNER_TEMP/offroad.p12"
             echo "Mit dem festen Schlüssel signierte APK." > kind.txt
           else
             ./gradlew assembleRelease --no-daemon
             cp app/build/outputs/apk/release/app-release.apk offroad-maps.apk
+            cp incline/build/outputs/apk/release/incline-release.apk neigung.apk
             echo "Release-APK (nicht debugfähig), mit wechselndem Schlüssel signiert, weil kein eigener hinterlegt ist." > kind.txt
           fi
       - name: Code-Prüfung (Android Lint)
@@ -58,8 +60,13 @@ jobs:
             cat kind.txt
             echo
             echo '```'
+            echo "offroad-maps.apk (Karten und Navigation)"
             echo "SHA-256 der Datei: $(sha256sum offroad-maps.apk | cut -d' ' -f1)"
             "$BT/apksigner" verify --print-certs offroad-maps.apk | grep 'SHA-256' | head -1
+            echo
+            echo "neigung.apk (Neigungsanzeige, ohne Berechtigungen)"
+            echo "SHA-256 der Datei: $(sha256sum neigung.apk | cut -d' ' -f1)"
+            "$BT/apksigner" verify --print-certs neigung.apk | grep 'SHA-256' | head -1
             echo '```'
           } > notes.md
           cat notes.md
@@ -68,6 +75,7 @@ jobs:
           name: offroad-maps-apk
           path: |
             offroad-maps.apk
+            neigung.apk
             notes.md
 
   release:
@@ -84,7 +92,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: >
-          gh release create "v1.${{ github.run_number }}" offroad-maps.apk
+          gh release create "v1.${{ github.run_number }}" offroad-maps.apk neigung.apk
           --target "${{ github.sha }}"
           --title "Offroad Maps v1.${{ github.run_number }}"
           --notes-file notes.md
