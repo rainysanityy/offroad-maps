@@ -9,9 +9,9 @@ Ohne Konto, ohne Werbung, ohne Google-Dienste; geeignet für GrapheneOS.
 **Karten**
 - Eigene Topo-Karte im Stil militärischer Karten: Höhenlinien, Schummerung, Wald, Gewässer, Schutzgebiete;
   Feld- und Waldwege sind hervorgehoben, unbefestigte Straßen gekennzeichnet. Tag- und Nachtfarben, dazu Rotlicht.
-- OpenTopoMap und Satellit (Sentinel-2) als weitere Karten.
+- OpenTopoMap und hochauflösende Luftbilder (Esri World Imagery) als weitere Karten.
 - UTM-Gitter (100 m bis 100 km), Entfernungsringe, Maßstab.
-- Alles Angesehene bleibt gespeichert. Ein Kartenausschnitt lässt sich vorab komplett offline laden.
+- Alles Angesehene bleibt gespeichert. Ein Kartenausschnitt lässt sich vorab komplett offline laden (Luftbilder ausgenommen).
 
 **Position und Gelände**
 - Koordinaten in MGRS/UTMREF, UTM, Dezimalgrad oder Grad/Minuten/Sekunden; Suche nimmt alle vier Formate an.
@@ -48,7 +48,7 @@ Standort, Touren und Wegpunkte verlassen das Gerät nicht. Nach außen gehen nur
 
 | Wofür | Server | Was |
 |---|---|---|
-| Karte | tiles.openfreemap.org, a.tile.opentopomap.org, tiles.maps.eox.at, s3.amazonaws.com (Höhen) | Kachelnummern des betrachteten Gebiets |
+| Karte | tiles.openfreemap.org, a.tile.opentopomap.org, server.arcgisonline.com (Luftbilder), s3.amazonaws.com (Höhen) | Kachelnummern des betrachteten Gebiets |
 | Suche | photon.komoot.io | Suchtext und die grob gerundete Kartenmitte |
 | Route | valhalla1.openstreetmap.de | Start, Ziel, Zwischenziele |
 | Entdecken | overpass-api.de | sichtbarer Kartenausschnitt |
@@ -77,5 +77,5 @@ base64 -w0 offroad.p12     # → Secret OFFROAD_KEYSTORE_B64
 ## Quellen
 
 Karten © OpenStreetMap-Mitwirkende (ODbL), OpenFreeMap/OpenMapTiles · OpenTopoMap (CC-BY-SA) ·
-Sentinel-2 cloudless 2017 by EOX (CC BY 4.0) · Höhen: Mapzen Terrain Tiles · Routing: Valhalla (FOSSGIS) ·
+Luftbilder: Esri World Imagery (Esri, Maxar, Earthstar Geographics; Nutzungsbedingungen von Esri) · Höhen: Mapzen Terrain Tiles · Routing: Valhalla (FOSSGIS) ·
 Suche: Photon (komoot) · MapLibre GL JS, maplibre-contour (BSD-3-Clause) · Schrift Barlow (OFL).

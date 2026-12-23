@@ -91,7 +91,7 @@ public class MainActivity extends Activity implements LocationListener, SensorEv
             "photon.komoot.io", "valhalla1.openstreetmap.de", "overpass-api.de"));
     /** Einzige Adressen, die ein Link im Browser öffnen darf (Quellenangaben). */
     private static final Set<String> LINK_HOSTS = new HashSet<>(Arrays.asList(
-            "www.openstreetmap.org", "openfreemap.org", "opentopomap.org", "s2maps.eu"));
+            "www.openstreetmap.org", "openfreemap.org", "opentopomap.org"));
 
     /** Kartenquelle: feste Zieladresse, erlaubte Pfade, Haltbarkeit im Speicher. */
     private static final class Source {
@@ -104,7 +104,8 @@ public class MainActivity extends Activity implements LocationListener, SensorEv
                 "^(planet|planet/[0-9a-z_]{1,40}/\\d{1,2}/\\d{1,7}/\\d{1,7}\\.pbf|fonts/[A-Za-z0-9 ,]{1,120}/\\d{1,5}-\\d{1,5}\\.pbf)$", 30));
         SOURCES.put("topo", new Source("https://a.tile.opentopomap.org/", "^\\d{1,2}/\\d{1,7}/\\d{1,7}\\.png$", 60));
         SOURCES.put("dem", new Source("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/", "^\\d{1,2}/\\d{1,7}/\\d{1,7}\\.png$", 365));
-        SOURCES.put("sat", new Source("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2017_3857/default/g/", "^\\d{1,2}/\\d{1,7}/\\d{1,7}\\.jpg$", 365));
+        // Luftbilder: die Adresse beim Anbieter trägt keine Dateiendung, sie wird vor dem Abruf entfernt
+        SOURCES.put("img", new Source("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/", "^\\d{1,2}/\\d{1,7}/\\d{1,7}\\.jpg$", 90));
     }
     private static final Pattern PLANET_TILE = Pattern.compile("^planet/[0-9a-z_]+/(\\d+/\\d+/\\d+\\.pbf)$");
     private static final Pattern DATA_NAME = Pattern.compile("^[a-z0-9_-]{1,64}$");
@@ -259,6 +260,7 @@ public class MainActivity extends Activity implements LocationListener, SensorEv
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
         }
+        new Thread(() -> delete(new File(cacheRoot, "sat"))).start();   // Kacheln der früheren, groben Satellitenkarte entfernen
         restoreRecording();
         pendingUri = sharedUri(getIntent());
         web.loadUrl(START);
@@ -602,7 +604,8 @@ public class MainActivity extends Activity implements LocationListener, SensorEv
         long ttl = "planet".equals(rest) ? 86400000L : src.ttl;
         boolean fresh = have && System.currentTimeMillis() - file.lastModified() < ttl;
         if (!fresh && !offline) {
-            int code = fetch(src.base + Uri.encode(rest, "/"), file);
+            String remote = "img".equals(id) ? rest.substring(0, rest.length() - 4) : rest;
+            int code = fetch(src.base + Uri.encode(remote, "/"), file);
             if (code == 200) { have = true; tilesOk++; }
             else if (code != 404) { tilesFailed++; tileError = id + ": " + (code == 0 ? "keine Verbindung" : code == 500 ? "Speichern fehlgeschlagen" : "Status " + code); }
             if (code != 200 && !have) return status(code == 404 ? 404 : 504, code == 404 ? "Not Found" : "Gateway Timeout");

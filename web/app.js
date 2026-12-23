@@ -159,6 +159,7 @@
     const vec = CFG.base === 'vec', sat = CFG.base === 'sat';
     const show = {base: vec, roads: vec || sat, labels: vec || sat, 'raster-otm': CFG.base === 'otm', 'raster-sat': sat,
       hill: vec && CFG.hillshade, contour: CFG.base !== 'otm' && CFG.contours, trackglow: (vec || sat) && CFG.trackglow, user: true};
+    $('attrib').firstElementChild.textContent = sat ? '© Esri, Maxar · OpenStreetMap' : '© OpenStreetMap';
     for(const l of map.getStyle().layers){
       const g = l.metadata && l.metadata.group;
       if(g) map.setLayoutProperty(l.id, 'visibility', show[g] ? 'visible' : 'none');
@@ -1061,7 +1062,6 @@
     add(vec, '.pbf', 0, 14);
     add(ORIGIN + '/c/dem/', '.png', 0, 12);
     if(CFG.base === 'otm') add(ORIGIN + '/c/topo/', '.png', 5, 15);
-    if(CFG.base === 'sat') add(ORIGIN + '/c/sat/', '.jpg', 5, 14, true);
     for(const f of ['Noto Sans Regular', 'Noto Sans Bold', 'Noto Sans Italic']) for(const r of ['0-255', '256-511', '8192-8447']) urls.push(`${ORIGIN}/c/ofm/fonts/${encodeURIComponent(f)}/${r}.pbf`);
     return urls;
   }
@@ -1095,7 +1095,7 @@
           el('span', {class: 'grow'}, el('div', {class: 't', text: 'Neigungsmesser nullen'}), el('div', {class: 's', text: 'Fahrzeug steht eben, Gerät sitzt in der Halterung'})))),
       h3('Offline-Karten'));
     if(S.dl) body.append(el('div', {class: 'bar'}, el('i', {id: 'dlBar', style: {width: (S.dl.done / S.dl.total * 100) + '%'}})), el('p', {class: 'note', id: 'dlText', text: `${S.dl.done} von ${S.dl.total} Kacheln`}), btn('Abbrechen', () => { S.dl.stop = true; }));
-    else body.append(el('p', {class: 'note', text: tooMany ? `Der Ausschnitt wäre ${urls.length} Kacheln groß. Bitte näher heranzoomen (höchstens 6000).` : `Sichtbarer Ausschnitt: ${urls.length} Kacheln bis zur höchsten Detailstufe, mit Höhendaten${CFG.base === 'vec' ? '' : ' und der gewählten Karte'}.`}),
+    else body.append(el('p', {class: 'note', text: tooMany ? `Der Ausschnitt wäre ${urls.length} Kacheln groß. Bitte näher heranzoomen (höchstens 6000).` : `Sichtbarer Ausschnitt: ${urls.length} Kacheln bis zur höchsten Detailstufe, mit Höhendaten${CFG.base === 'otm' ? ' und OpenTopoMap' : ''}.${CFG.base === 'sat' ? ' Luftbilder werden nicht vorab geladen; angesehene bleiben gespeichert.' : ''}`}),
       btn('Ausschnitt offline speichern', () => { runDownload(urls); refresh(); }, 'pri', 'down'));
     if(tooMany) body.lastChild.disabled = true;
     body.append(el('div', {class: 'rows'},
@@ -1108,13 +1108,13 @@
       toggleRow('App-Sperre', lockOk ? 'Fingerabdruck, PIN oder Muster des Geräts' : 'Gerät hat keine Displaysperre', nat('lockEnabled') === true, v => nat('setLock', v), !lockOk),
       toggleRow('Screenshots sperren', 'auch die Vorschau in der App-Übersicht', nat('isSecure') === true, v => nat('setSecure', v)),
       el('button', {class: 'rowi', onclick: () => nat('wipeAll')}, el('span', {class: 'grow'}, el('div', {class: 't', style: {color: 'var(--bad)'}, text: 'Alle Daten löschen'}), el('div', {class: 's', text: 'Touren, Wegpunkte, Karten, Einstellungen'})))),
-      el('p', {class: 'note', text: 'Kein Konto, keine Werbung, keine Analyse, keine Google-Dienste. Standort, Touren und Wegpunkte bleiben auf dem Gerät. Nach außen gehen nur: Kartenkacheln des betrachteten Gebiets (OpenFreeMap, OpenTopoMap, EOX, Höhendaten bei AWS), Suchbegriffe (photon.komoot.io), Start und Ziel einer Route (valhalla1.openstreetmap.de) und der Kartenausschnitt bei „Entdecken“ (overpass-api.de). Jeweils ohne Cookies und ohne Gerätekennung.'}));
+      el('p', {class: 'note', text: 'Kein Konto, keine Werbung, keine Analyse, keine Google-Dienste. Standort, Touren und Wegpunkte bleiben auf dem Gerät. Nach außen gehen nur: Kartenkacheln des betrachteten Gebiets (OpenFreeMap, OpenTopoMap, Luftbilder von Esri, Höhendaten bei AWS), Suchbegriffe (photon.komoot.io), Start und Ziel einer Route (valhalla1.openstreetmap.de) und der Kartenausschnitt bei „Entdecken“ (overpass-api.de). Jeweils ohne Cookies und ohne Gerätekennung.'}));
     let d = {};
     try{ d = JSON.parse(nat('diag') || '{}'); }catch(e){}
     body.append(h3('Info'), el('dl', {class: 'kv'}, el('dt', {text: 'Version'}), el('dd', {text: str(d.version, 20) || '–'}), el('dt', {text: 'GPS'}), el('dd', {text: d.fine ? (d.gpsOn ? `aktiv, ${d.fixes || 0} Fixe` : 'im System ausgeschaltet') : 'keine Berechtigung'}),
       el('dt', {text: 'Karte'}), el('dd', {text: `${d.tilesOk || 0} Kacheln geladen, ${d.tilesFailed || 0} fehlgeschlagen${d.tileError ? ' (' + str(d.tileError, 60) + ')' : ''}${S.mapErrors ? ' · Anzeige: ' + S.mapError : ''}`}),
       el('dt', {text: 'Sensoren'}), el('dd', {text: `Kompass ${d.compass ? 'ja' : 'nein'} · Barometer ${d.baro ? 'ja' : 'nein'}`}), el('dt', {text: 'Ansagen'}), el('dd', {text: d.tts === 'ok' ? 'bereit' : d.tts === 'nolang' ? 'deutsche Stimme fehlt' : 'keine Sprachausgabe installiert'})),
-      el('p', {class: 'note', text: 'Karten: © OpenStreetMap-Mitwirkende (ODbL), OpenFreeMap/OpenMapTiles · OpenTopoMap (CC-BY-SA) · Sentinel-2 cloudless 2017 by EOX (CC BY 4.0) · Höhen: Mapzen Terrain Tiles (AWS Open Data) · Routing: Valhalla (FOSSGIS) · Suche: Photon (komoot).'}));
+      el('p', {class: 'note', text: 'Karten: © OpenStreetMap-Mitwirkende (ODbL), OpenFreeMap/OpenMapTiles · OpenTopoMap (CC-BY-SA) · Luftbilder: Esri World Imagery (Esri, Maxar, Earthstar Geographics) · Höhen: Mapzen Terrain Tiles (AWS Open Data) · Routing: Valhalla (FOSSGIS) · Suche: Photon (komoot).'}));
   }
 
   /* ---------- Start ---------- */

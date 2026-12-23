@@ -33,7 +33,7 @@ const MapStyle = (() => {
     return {
       ofm: {type: 'vector', tiles: [planetTiles], maxzoom: 14, attribution: '© OpenStreetMap · OpenFreeMap'},
       otm: {type: 'raster', tiles: [origin + '/c/topo/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 16, attribution: '© OpenStreetMap · SRTM · OpenTopoMap (CC-BY-SA)'},
-      sat: {type: 'raster', tiles: [origin + '/c/sat/{z}/{y}/{x}.jpg'], tileSize: 256, maxzoom: 14, attribution: 'Sentinel-2 cloudless 2017 by EOX (CC BY 4.0)'},
+      sat: {type: 'raster', tiles: [origin + '/c/img/{z}/{y}/{x}.jpg'], tileSize: 256, maxzoom: 18, attribution: 'Esri World Imagery: Esri, Maxar, Earthstar Geographics'},
       dem: {type: 'raster-dem', tiles: [dem.sharedDemProtocolUrl], encoding: 'terrarium', tileSize: 256, maxzoom: 12},
       contours: {type: 'vector', maxzoom: 15, tiles: [dem.contourProtocolUrl({
         thresholds: {10: [100, 500], 11: [50, 200], 12: [20, 100], 13: [20, 100], 14: [10, 50]},
