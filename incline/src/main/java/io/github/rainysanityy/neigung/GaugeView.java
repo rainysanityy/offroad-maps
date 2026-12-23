@@ -56,6 +56,12 @@ public class GaugeView extends View {
         c.drawArc(rect, from - 90, to - from, false, paint);   // 0° liegt oben
     }
 
+    private void box(Canvas c, float u, float x, float y, float w, float h, float radius, int color) {
+        paint.setColor(color);
+        rect.set(x * u, y * u, (x + w) * u, (y + h) * u);
+        c.drawRoundRect(rect, radius * u, radius * u, paint);
+    }
+
     private void gauge(Canvas c, float left, float top, float gw, float gh, float angle, float max, String label, boolean side) {
         boolean known = !Float.isNaN(angle);
         float a = known ? Math.max(-60, Math.min(60, angle)) : 0;
@@ -94,33 +100,50 @@ public class GaugeView extends View {
         paint.setStrokeWidth(r * 0.045f);
         paint.setColor(DIM);
         c.drawLine(-r * 0.72f, 13 * u, r * 0.72f, 13 * u, paint);
+        // Kompakter Geländewagen (eigene, schlichte Form): hohe Bodenfreiheit, kantiger Aufbau, Dachreling
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(col);
         if (side) {
+            paint.setColor(col);
             path.rewind();
-            path.moveTo(-27 * u, 5 * u);
-            path.lineTo(-27 * u, -6 * u);
-            path.lineTo(-11 * u, -8 * u);
-            path.lineTo(-5 * u, -19 * u);
-            path.lineTo(13 * u, -19 * u);
-            path.lineTo(18 * u, -8 * u);
-            path.lineTo(27 * u, -6 * u);
-            path.lineTo(27 * u, 5 * u);
+            path.moveTo(-28 * u, 3 * u);
+            path.lineTo(-28 * u, -9 * u);
+            path.lineTo(-25 * u, -20 * u);
+            path.lineTo(8 * u, -21 * u);
+            path.lineTo(17 * u, -10 * u);
+            path.lineTo(27 * u, -8 * u);
+            path.lineTo(29 * u, -2 * u);
+            path.lineTo(29 * u, 3 * u);
             path.close();
             c.drawPath(path, paint);
-            paint.setColor(TEXT);
-            c.drawCircle(-15 * u, 7 * u, 6.5f * u, paint);
-            c.drawCircle(15 * u, 7 * u, 6.5f * u, paint);
+            paint.setColor(BG);
+            path.rewind();
+            path.moveTo(-22 * u, -17 * u);
+            path.lineTo(6 * u, -18 * u);
+            path.lineTo(13 * u, -10 * u);
+            path.lineTo(-22 * u, -10 * u);
+            path.close();
+            c.drawPath(path, paint);
+            box(c, u, -8.5f, -18, 2, 9, 0, col);
+            box(c, u, -22, -24, 28, 1.8f, 0.9f, col);
+            for (int x = -17; x <= 18; x += 35) {
+                paint.setColor(BG);
+                c.drawCircle(x * u, 5.5f * u, 9.5f * u, paint);
+                paint.setColor(TEXT);
+                c.drawCircle(x * u, 5.5f * u, 7.5f * u, paint);
+                paint.setColor(BG);
+                c.drawCircle(x * u, 5.5f * u, 3 * u, paint);
+            }
         } else {
-            rect.set(-19 * u, -12 * u, 19 * u, 5 * u);
-            c.drawRoundRect(rect, 3 * u, 3 * u, paint);
-            rect.set(-14 * u, -23 * u, 14 * u, -10 * u);
-            c.drawRoundRect(rect, 4 * u, 4 * u, paint);
-            paint.setColor(TEXT);
-            rect.set(-23 * u, 0, -15 * u, 13 * u);
-            c.drawRoundRect(rect, 2 * u, 2 * u, paint);
-            rect.set(15 * u, 0, 23 * u, 13 * u);
-            c.drawRoundRect(rect, 2 * u, 2 * u, paint);
+            box(c, u, -24, -1, 9, 14, 2, TEXT);
+            box(c, u, 15, -1, 9, 14, 2, TEXT);
+            box(c, u, -20, -11, 40, 17, 3, col);
+            box(c, u, -17, -24, 34, 15, 4, col);
+            box(c, u, -13, -21, 26, 9, 2, BG);
+            box(c, u, -16.5f, -26.5f, 5, 2.5f, 1, col);
+            box(c, u, 11.5f, -26.5f, 5, 2.5f, 1, col);
+            box(c, u, -19, -7, 6, 3, 1, TEXT);
+            box(c, u, 13, -7, 6, 3, 1, TEXT);
+            box(c, u, -6, 1, 12, 3, 1, BG);
         }
         c.restore();
 

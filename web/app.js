@@ -358,11 +358,19 @@
       g.save(); g.translate(cx, cy); g.rotate(rad(a));
       const u = R / 44;
       g.strokeStyle = v('--dim'); g.lineWidth = 2; g.beginPath(); g.moveTo(-R * 0.72, 13 * u); g.lineTo(R * 0.72, 13 * u); g.stroke();
-      g.fillStyle = c; g.beginPath();
-      if(side){ g.moveTo(-27 * u, 5 * u); g.lineTo(-27 * u, -6 * u); g.lineTo(-11 * u, -8 * u); g.lineTo(-5 * u, -19 * u); g.lineTo(13 * u, -19 * u); g.lineTo(18 * u, -8 * u); g.lineTo(27 * u, -6 * u); g.lineTo(27 * u, 5 * u); g.closePath(); g.fill();
-        g.fillStyle = v('--text'); for(const x of [-15, 15]){ g.beginPath(); g.arc(x * u, 7 * u, 6.5 * u, 0, 7); g.fill(); } }
-      else{ g.roundRect(-19 * u, -12 * u, 38 * u, 17 * u, 3 * u); g.roundRect(-14 * u, -23 * u, 28 * u, 13 * u, 4 * u); g.fill();
-        g.fillStyle = v('--text'); g.beginPath(); g.roundRect(-23 * u, 0, 8 * u, 13 * u, 2 * u); g.roundRect(15 * u, 0, 8 * u, 13 * u, 2 * u); g.fill(); }
+      // Kompakter Geländewagen (eigene, schlichte Form): hohe Bodenfreiheit, kantiger Aufbau, Dachreling
+      const bg = v('--solid'), box = (x, y, bw, bh, rr, color) => { g.fillStyle = color; g.beginPath(); g.roundRect(x * u, y * u, bw * u, bh * u, rr * u); g.fill(); };
+      if(side){
+        g.fillStyle = c; g.beginPath(); g.moveTo(-28 * u, 3 * u); g.lineTo(-28 * u, -9 * u); g.lineTo(-25 * u, -20 * u); g.lineTo(8 * u, -21 * u); g.lineTo(17 * u, -10 * u); g.lineTo(27 * u, -8 * u); g.lineTo(29 * u, -2 * u); g.lineTo(29 * u, 3 * u); g.closePath(); g.fill();
+        g.fillStyle = bg; g.beginPath(); g.moveTo(-22 * u, -17 * u); g.lineTo(6 * u, -18 * u); g.lineTo(13 * u, -10 * u); g.lineTo(-22 * u, -10 * u); g.closePath(); g.fill();
+        box(-8.5, -18, 2, 9, 0, c); box(-22, -24, 28, 1.8, 0.9, c);
+        for(const x of [-17, 18]){ g.fillStyle = bg; g.beginPath(); g.arc(x * u, 5.5 * u, 9.5 * u, 0, 7); g.fill(); g.fillStyle = v('--text'); g.beginPath(); g.arc(x * u, 5.5 * u, 7.5 * u, 0, 7); g.fill(); g.fillStyle = bg; g.beginPath(); g.arc(x * u, 5.5 * u, 3 * u, 0, 7); g.fill(); }
+      }else{
+        box(-24, -1, 9, 14, 2, v('--text')); box(15, -1, 9, 14, 2, v('--text'));
+        box(-20, -11, 40, 17, 3, c); box(-17, -24, 34, 15, 4, c); box(-13, -21, 26, 9, 2, bg);
+        box(-16.5, -26.5, 5, 2.5, 1, c); box(11.5, -26.5, 5, 2.5, 1, c);
+        box(-19, -7, 6, 3, 1, v('--text')); box(13, -7, 6, 3, 1, v('--text')); box(-6, 1, 12, 3, 1, bg);
+      }
       g.restore();
       // Zahl und Höchstwert
       g.textAlign = 'left'; g.fillStyle = c; g.font = `700 ${Math.round(R * 0.8)}px "Barlow SC", sans-serif`;
