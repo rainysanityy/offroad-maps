@@ -400,6 +400,7 @@ public class MainActivity extends Activity implements LocationListener, SensorEv
     @Override
     public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
+        if (rootView != null) rootView.requestApplyInsets();   // nach dem Drehen liegt die Kameraaussparung an einer anderen Kante
     }
 
     @Override
