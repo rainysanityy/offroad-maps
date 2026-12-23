@@ -72,8 +72,15 @@ public class MainActivity extends Activity implements SensorEventListener {
                 l = i.left; t = i.top; r = i.right; b = i.bottom;
             } else {
                 l = insets.getSystemWindowInsetLeft(); t = insets.getSystemWindowInsetTop(); r = insets.getSystemWindowInsetRight(); b = insets.getSystemWindowInsetBottom();
-                android.view.DisplayCutout c = Build.VERSION.SDK_INT >= 28 ? insets.getDisplayCutout() : null;
-                if (c != null) { l = Math.max(l, c.getSafeInsetLeft()); t = Math.max(t, c.getSafeInsetTop()); r = Math.max(r, c.getSafeInsetRight()); b = Math.max(b, c.getSafeInsetBottom()); }
+                if (Build.VERSION.SDK_INT >= 28) {
+                    android.view.DisplayCutout c = insets.getDisplayCutout();
+                    if (c != null) {
+                        l = Math.max(l, c.getSafeInsetLeft());
+                        t = Math.max(t, c.getSafeInsetTop());
+                        r = Math.max(r, c.getSafeInsetRight());
+                        b = Math.max(b, c.getSafeInsetBottom());
+                    }
+                }
             }
             v.setPadding(l, t, r, b);
             return insets;
