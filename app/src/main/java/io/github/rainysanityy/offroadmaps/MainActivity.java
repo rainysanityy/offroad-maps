@@ -145,6 +145,8 @@ public class MainActivity extends Activity implements LocationListener, SensorEv
     private volatile boolean recording;
     private File recFile;
     private File cacheRoot, dataRoot;
+    private volatile int tilesOk, tilesFailed;
+    private volatile String tileError = "";
 
     @Override
     protected void onCreate(Bundle state) {
@@ -593,15 +595,17 @@ public class MainActivity extends Activity implements LocationListener, SensorEv
         if (src == null || !src.path.matcher(rest).matches()) return status(404, "Not Found");
         // Die Versionsnummer der Vektorkacheln wechselt wöchentlich; abgelegt wird ohne sie, damit Offline-Karten gültig bleiben
         Matcher pm = PLANET_TILE.matcher(rest);
-        String key = pm.matches() ? "planet/" + pm.group(1) : rest.replaceAll("[^A-Za-z0-9._/-]", "_");
+        // Die Kachelliste liegt als planet.json neben dem Ordner planet/ (gleicher Name für Datei und Ordner geht nicht)
+        String key = pm.matches() ? "planet/" + pm.group(1) : "planet".equals(rest) ? "planet.json" : rest.replaceAll("[^A-Za-z0-9._/-]", "_");
         File file = new File(new File(cacheRoot, id), key);
         boolean have = file.isFile() && file.length() > 0;
         long ttl = "planet".equals(rest) ? 86400000L : src.ttl;
         boolean fresh = have && System.currentTimeMillis() - file.lastModified() < ttl;
         if (!fresh && !offline) {
             int code = fetch(src.base + Uri.encode(rest, "/"), file);
-            if (code == 200) have = true;
-            else if (!have) return status(code == 404 ? 404 : 504, code == 404 ? "Not Found" : "Gateway Timeout");
+            if (code == 200) { have = true; tilesOk++; }
+            else if (code != 404) { tilesFailed++; tileError = id + ": " + (code == 0 ? "keine Verbindung" : code == 500 ? "Speichern fehlgeschlagen" : "Status " + code); }
+            if (code != 200 && !have) return status(code == 404 ? 404 : 504, code == 404 ? "Not Found" : "Gateway Timeout");
         }
         if (!have) return status(504, "Offline");
         try {
@@ -624,8 +628,11 @@ public class MainActivity extends Activity implements LocationListener, SensorEv
             int code = c.getResponseCode();
             if (code != 200) return code;
             File dir = target.getParentFile();
+            for (File d = dir; d != null && !d.equals(cacheRoot); d = d.getParentFile()) {
+                if (d.isFile()) d.delete();   // Altlast: Datei, wo ein Ordner hingehört
+            }
             if (dir == null || (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory())) return 500;
-            tmp = File.createTempFile("dl", null, dir);
+            tmp = File.createTempFile("tile", ".part", dir);
             long total = 0;
             try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(tmp)) {
                 byte[] buf = new byte[16384];
@@ -1103,6 +1110,9 @@ public class MainActivity extends Activity implements LocationListener, SensorEv
                 d.put("fixes", fixCount);
                 d.put("provider", fixProvider);
                 d.put("tts", ttsState);
+                d.put("tilesOk", tilesOk);
+                d.put("tilesFailed", tilesFailed);
+                d.put("tileError", tileError);
                 d.put("baro", sensors.getDefaultSensor(Sensor.TYPE_PRESSURE) != null);
                 d.put("compass", sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) != null);
                 return d.toString();

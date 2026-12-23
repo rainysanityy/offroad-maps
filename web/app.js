@@ -82,7 +82,7 @@
   function saveSettings(){ clearTimeout(saveTimer); saveTimer = setTimeout(() => save('settings', CFG), 400); }
 
   /* ---------- Zustand ---------- */
-  const S = {maxP: 0, maxR: 0, tiltSaid: 0, pos: null, heading: null, compass: null, ele: null, eleAt: null, pitch: null, roll: null, hpa: null, rawP: 0, rawR: 0,
+  const S = {mapErrors: 0, mapError: '', maxP: 0, maxR: 0, tiltSaid: 0, pos: null, heading: null, compass: null, ele: null, eleAt: null, pitch: null, roll: null, hpa: null, rawP: 0, rawR: 0,
     follow: 0, measure: null, bearing: null, poi: [], poiCats: new Set(['camp', 'caravan', 'hut']), poiBusy: false,
     route: {pts: [], result: null, busy: false, error: '', loop: 30, variant: 0}, nav: null, rec: null, wpts: [], tours: [], tourPts: new Map(), dl: null};
 
@@ -138,6 +138,7 @@
     map.touchPitch.disable();
     map.on('styleimagemissing', e => { const img = makeImage(e.id); if(img && !map.hasImage(e.id)) map.addImage(e.id, img); });
     map.on('style.load', () => { applyLayers(); pushAll(); });
+    map.on('error', e => { S.mapErrors++; S.mapError = str(e && e.error && e.error.message, 120); });
     map.on('movestart', e => { if(e.originalEvent && S.follow){ S.follow = 0; showFollow(); } });
     map.on('move', scheduleCoords);
     map.on('rotate', () => $('northIcon').style.setProperty('transform', `rotate(${-map.getBearing()}deg)`));
@@ -1111,6 +1112,7 @@
     let d = {};
     try{ d = JSON.parse(nat('diag') || '{}'); }catch(e){}
     body.append(h3('Info'), el('dl', {class: 'kv'}, el('dt', {text: 'Version'}), el('dd', {text: str(d.version, 20) || '–'}), el('dt', {text: 'GPS'}), el('dd', {text: d.fine ? (d.gpsOn ? `aktiv, ${d.fixes || 0} Fixe` : 'im System ausgeschaltet') : 'keine Berechtigung'}),
+      el('dt', {text: 'Karte'}), el('dd', {text: `${d.tilesOk || 0} Kacheln geladen, ${d.tilesFailed || 0} fehlgeschlagen${d.tileError ? ' (' + str(d.tileError, 60) + ')' : ''}${S.mapErrors ? ' · Anzeige: ' + S.mapError : ''}`}),
       el('dt', {text: 'Sensoren'}), el('dd', {text: `Kompass ${d.compass ? 'ja' : 'nein'} · Barometer ${d.baro ? 'ja' : 'nein'}`}), el('dt', {text: 'Ansagen'}), el('dd', {text: d.tts === 'ok' ? 'bereit' : d.tts === 'nolang' ? 'deutsche Stimme fehlt' : 'keine Sprachausgabe installiert'})),
       el('p', {class: 'note', text: 'Karten: © OpenStreetMap-Mitwirkende (ODbL), OpenFreeMap/OpenMapTiles · OpenTopoMap (CC-BY-SA) · Sentinel-2 cloudless 2017 by EOX (CC BY 4.0) · Höhen: Mapzen Terrain Tiles (AWS Open Data) · Routing: Valhalla (FOSSGIS) · Suche: Photon (komoot).'}));
   }
@@ -1172,7 +1174,7 @@
     nat('barStyle', CFG.theme !== 'day');
     S.wpts = readWpts(); S.tours = readTours();
     bind(); updateDash(); showIncl();
-    await initMap();
+    try{ await initMap(); }catch(e){ toast('Karte konnte nicht starten: ' + str(e && e.message, 100)); }
     if(nat('recActive') === true){ S.rec = {pts: [], dist: 0, asc: 0, ref: null}; showRec(); syncRec(); }
     setInterval(tickGps, 500); setInterval(tickSensors, 200); setInterval(syncRec, 2000);
     tickGps();
