@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://photon.komoot.io https://valhalla1.openstreetmap.de https://overpass-api.de; worker-src blob:; child-src blob:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types default gpx">
+<meta name="referrer" content="no-referrer">
+<title>Offroad Maps</title>
+<link href="vendor/maplibre-gl.css" rel="stylesheet" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK">
+<link href="app.css" rel="stylesheet">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/><circle cx="12" cy="12" r="1.6" class="fill"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path class="fill" d="M12 2.5l7.5 18-7.5-4-7.5 4z"/></symbol>
+  <symbol id="i-north" viewBox="0 0 24 24"><path class="fill" d="M12 2l4 9H8z"/><path d="M8 13l4 9 4-9z"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21zM7.5 13.5l1.8 1.8M10.5 10.5l1.8 1.8M13.5 7.5l1.8 1.8"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.5s7-6.4 7-11.5a7 7 0 10-14 0c0 5.1 7 11.5 7 11.5z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5zM9 3.5v14.5M15 6v14.5"/></symbol>
+  <symbol id="i-tent" viewBox="0 0 24 24"><path d="M2.5 20h19M12 4L3.5 20M12 4l8.5 16M12 4V2.5M12 12l-3 8M12 12l3 8"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.3"/><circle cx="18" cy="6" r="2.3"/><path d="M8.3 18H14a4 4 0 000-8h-4a2.5 2.5 0 010-5h5.7"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 18l5-9 4 6 3-4 6 7zM4 5h6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle class="fill" cx="12" cy="12" r="4.5"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect class="fill" x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h12l-2.5 4 2.5 4H5"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v13M7 11l5 5 5-5M4 21h16"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a6 6 0 010 12h-3"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></symbol>
+  <symbol id="i-round" viewBox="0 0 24 24"><circle cx="12" cy="13" r="5"/><path d="M12 8V2M9 5l3-3 3 3M12 18v4"/></symbol>
+</svg>
+
+<div id="map"></div>
+<div id="cross" aria-hidden="true"></div>
+<div id="redlight" hidden></div>
+
+<header id="top">
+  <div id="searchbar" class="panel">
+    <svg class="ic"><use href="#i-search"/></svg>
+    <input id="q" type="text" placeholder="Ort, Koordinaten oder MGRS" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Suche">
+    <button id="qClear" class="ib" aria-label="Eingabe löschen" hidden><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+  <ul id="results" class="panel" hidden></ul>
+  <button id="coords" class="panel" aria-label="Koordinatenformat wechseln">
+    <span class="row"><b class="tag">POS</b><span id="cPos" class="mono">kein GPS</span><span id="cAcc" class="dim"></span></span>
+    <span class="row" id="cCenterRow" hidden><b class="tag alt">⌖</b><span id="cCenter" class="mono"></span><span id="cRel" class="dim"></span></span>
+  </button>
+  <div id="guide" class="panel" hidden aria-live="polite">
+    <div id="gIcon"><svg class="ic"><use id="gUse" href="#i-up"/></svg></div>
+    <div class="gtxt"><div id="gDist" class="big"></div><div id="gText"></div></div>
+    <button id="gStop" class="ib" aria-label="Zielführung beenden"><svg class="ic"><use href="#i-x"/></svg></button>
+    <div id="gRest" class="dim"></div>
+  </div>
+  <div id="bearingChip" class="panel" hidden>
+    <svg class="ic" id="bArrow"><use href="#i-arrow"/></svg>
+    <span id="bText" class="mono"></span>
+    <button id="bStop" class="ib" aria-label="Peilung beenden"><svg class="ic"><use href="#i-x"/></svg></button>
+  </div>
+</header>
+
+<nav id="rail" aria-label="Kartenwerkzeuge">
+  <button id="bLayers" class="rb panel" aria-label="Karten und Ebenen"><svg class="ic"><use href="#i-layers"/></svg></button>
+  <button id="bNorth" class="rb panel" aria-label="Karte nach Norden"><svg class="ic" id="northIcon"><use href="#i-north"/></svg></button>
+  <button id="bLocate" class="rb panel" aria-label="Standort folgen"><svg class="ic"><use id="locUse" href="#i-locate"/></svg></button>
+  <button id="bMeasure" class="rb panel" aria-label="Entfernung und Peilung messen"><svg class="ic"><use href="#i-ruler"/></svg></button>
+  <button id="bWpt" class="rb panel" aria-label="Wegpunkt an der Kartenmitte setzen"><svg class="ic"><use href="#i-pin"/></svg></button>
+  <button id="bRec" class="rb panel rec" aria-label="Tour aufzeichnen"><svg class="ic"><use id="recUse" href="#i-rec"/></svg></button>
+</nav>
+
+<div id="measureBar" class="panel" hidden>
+  <div><div class="lbl">Strecke</div><div id="mDist" class="val">0 m</div></div>
+  <div><div class="lbl">Peilung</div><div id="mBrg" class="val">–</div></div>
+  <button id="mUndo" class="ib" aria-label="Letzten Punkt entfernen"><svg class="ic"><use href="#i-undo"/></svg></button>
+  <button id="mDone" class="btn pri">Fertig</button>
+</div>
+
+<div id="scale" aria-hidden="true"></div>
+<div id="attrib"><span>© OpenStreetMap</span></div>
+<div id="toast" role="status" hidden></div>
+
+<footer id="bottom">
+  <div id="dash" aria-label="Datenfelder"></div>
+  <nav id="tabs" class="panel" aria-label="Bereiche">
+    <button data-tab="map" class="on"><svg class="ic"><use href="#i-map"/></svg><span>Karte</span></button>
+    <button data-tab="discover"><svg class="ic"><use href="#i-tent"/></svg><span>Entdecken</span></button>
+    <button data-tab="route"><svg class="ic"><use href="#i-route"/></svg><span>Route</span></button>
+    <button data-tab="tours"><svg class="ic"><use href="#i-list"/></svg><span>Touren</span></button>
+    <button data-tab="more"><svg class="ic"><use href="#i-more"/></svg><span>Mehr</span></button>
+  </nav>
+</footer>
+
+<section id="sheet" class="panel" hidden aria-live="polite">
+  <div id="sheetHead"><button id="sheetBack" class="ib" aria-label="Zurück" hidden><svg class="ic"><use href="#i-back"/></svg></button><h2 id="sheetTitle"></h2><button id="sheetClose" class="ib" aria-label="Schließen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div id="sheetBody"></div>
+</section>
+
+<script src="tt.js"></script>
+<script src="vendor/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL"></script>
+<script src="vendor/maplibre-contour.js" integrity="sha384-tof7uhq/tluhorxY8y26FzPZxzCsiDFISkCIi6oZjlcL5F0RQoJRlWTT0wdps50A"></script>
+<script src="geo.js"></script>
+<script src="style.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

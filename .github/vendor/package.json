@@ -1,0 +1,11 @@
+{
+  "name": "offroad-maps-vendor-check",
+  "private": true,
+  "description": "Nur zur Prüfung: die Versionen der in web/vendor/ mitgelieferten Bibliotheken. Wird nie installiert oder ausgeführt.",
+  "dependencies": {
+    "maplibre-gl": "5.24.1",
+    "maplibre-contour": "0.2.0",
+    "@fontsource/barlow": "5.1.0",
+    "@fontsource/barlow-semi-condensed": "5.1.0"
+  }
+}

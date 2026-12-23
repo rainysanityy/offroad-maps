@@ -1,0 +1,64 @@
+name: Prüfsummen erzeugen
+
+# Schreibt die Prüfsummen für Gradle und alle Build-Abhängigkeiten neu und legt sie im Repo ab.
+# Nötig nach jeder Aktualisierung von Gradle, dem Android-Plugin oder anderen Abhängigkeiten:
+# Actions → „Prüfsummen erzeugen“ → Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+      - name: Prüfsummen erzeugen
+        run: |
+          V=$(sed -n 's#.*distributions/gradle-\(.*\)-bin.zip#\1#p' gradle/wrapper/gradle-wrapper.properties)
+          SUM=$(curl -fsSL "https://services.gradle.org/distributions/gradle-$V-bin.zip.sha256")
+          echo "$SUM" | grep -Eq '^[0-9a-f]{64}$'
+          sed -i '/^distributionSha256Sum=/d' gradle/wrapper/gradle-wrapper.properties
+          echo "distributionSha256Sum=$SUM" >> gradle/wrapper/gradle-wrapper.properties
+          rm -f gradle/verification-metadata.xml
+          ./gradlew --write-verification-metadata sha256 assembleRelease lintRelease --no-daemon
+          mkdir out
+          cp gradle/verification-metadata.xml gradle/wrapper/gradle-wrapper.properties out/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: checksums
+          path: out/
+
+  # Eigener Job mit Schreibrecht, in dem kein fremder Code läuft: prüft die zwei Dateien und legt sie ab
+  commit:
+    needs: generate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: checksums
+          path: ${{ runner.temp }}/checksums
+      - name: Prüfen und ablegen
+        run: |
+          IN="$RUNNER_TEMP/checksums"
+          head -c 5 "$IN/verification-metadata.xml" | grep -q '<?xml'
+          grep -q '<verification-metadata' "$IN/verification-metadata.xml"
+          ! grep -Ev '^(#.*|distributionBase=GRADLE_USER_HOME|distributionPath=wrapper/dists|distributionUrl=https\\://services\.gradle\.org/distributions/gradle-[0-9.]+-bin\.zip|distributionSha256Sum=[0-9a-f]{64}|networkTimeout=[0-9]+|validateDistributionUrl=(true|false)|zipStoreBase=GRADLE_USER_HOME|zipStorePath=wrapper/dists)?$' "$IN/gradle-wrapper.properties"
+          cp "$IN/verification-metadata.xml" gradle/verification-metadata.xml
+          cp "$IN/gradle-wrapper.properties" gradle/wrapper/gradle-wrapper.properties
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradle/verification-metadata.xml gradle/wrapper/gradle-wrapper.properties
+          git diff --cached --quiet || git commit -m "Prüfsummen für Gradle und Abhängigkeiten aktualisiert"
+          git push

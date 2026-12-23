@@ -1,0 +1,25 @@
+name: Bibliotheken prüfen
+
+# Gleicht die Versionen der mitgelieferten Bibliotheken wöchentlich mit bekannten Sicherheitslücken ab.
+# Schlägt der Lauf fehl, gibt es für eine Bibliothek in web/vendor/ eine Sicherheitsmeldung.
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/vendor/**', '.github/workflows/audit.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      # Nur die Versionsliste wird abgeglichen; es wird nichts installiert oder ausgeführt
+      - run: npm audit --package-lock-only --audit-level=moderate
+        working-directory: .github/vendor

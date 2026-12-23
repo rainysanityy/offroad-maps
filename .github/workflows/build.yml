@@ -1,0 +1,90 @@
+name: APK bauen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Standard: nur lesen. Schreibrechte bekommt allein der Release-Job, in dem kein fremder Code läuft.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # Actions sind auf feste Commits gepinnt; Dependabot schlägt Aktualisierungen vor.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Mitgelieferte Bibliotheken gegen die Originale prüfen
+        run: |
+          cd "$RUNNER_TEMP"
+          npm pack maplibre-gl@5.24.1 --silent
+          tar -xzf maplibre-gl-5.24.1.tgz
+          cmp package/dist/maplibre-gl.js "$GITHUB_WORKSPACE/web/vendor/maplibre-gl.js"
+          cmp package/dist/maplibre-gl.css "$GITHUB_WORKSPACE/web/vendor/maplibre-gl.css"
+          rm -rf package
+          npm pack maplibre-contour@0.2.0 --silent
+          tar -xzf maplibre-contour-0.2.0.tgz
+          cmp package/dist/index.min.js "$GITHUB_WORKSPACE/web/vendor/maplibre-contour.js"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+      - name: APK bauen
+        env:
+          OFFROAD_KEYSTORE_B64: ${{ secrets.OFFROAD_KEYSTORE_B64 }}
+          OFFROAD_KEYSTORE_PASSWORD: ${{ secrets.OFFROAD_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$OFFROAD_KEYSTORE_B64" ]; then
+            printf '%s' "$OFFROAD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/offroad.p12"
+            OFFROAD_KEYSTORE="$RUNNER_TEMP/offroad.p12" ./gradlew assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk offroad-maps.apk
+            rm -f "$RUNNER_TEMP/offroad.p12"
+            echo "Mit dem festen Schlüssel signierte APK." > kind.txt
+          else
+            ./gradlew assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk offroad-maps.apk
+            echo "Release-APK (nicht debugfähig), mit wechselndem Schlüssel signiert, weil kein eigener hinterlegt ist." > kind.txt
+          fi
+      - name: Code-Prüfung (Android Lint)
+        run: ./gradlew lintRelease --no-daemon
+      - name: Prüfsummen
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          {
+            cat kind.txt
+            echo
+            echo '```'
+            echo "SHA-256 der Datei: $(sha256sum offroad-maps.apk | cut -d' ' -f1)"
+            "$BT/apksigner" verify --print-certs offroad-maps.apk | grep 'SHA-256' | head -1
+            echo '```'
+          } > notes.md
+          cat notes.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: offroad-maps-apk
+          path: |
+            offroad-maps.apk
+            notes.md
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: offroad-maps-apk
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: >
+          gh release create "v1.${{ github.run_number }}" offroad-maps.apk
+          --target "${{ github.sha }}"
+          --title "Offroad Maps v1.${{ github.run_number }}"
+          --notes-file notes.md
